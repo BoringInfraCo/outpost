@@ -1,0 +1,16 @@
+[package]
+name = "outpost-platform-macos"
+version = "0.1.0"
+edition = "2024"
+description = "Thin macOS native bridge: objc2/Swift FFI for menu bar, notifications, SMAppService."
+license = "MIT"
+
+[dependencies]
+objc2 = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+# Vendored Rune ObjC runtime bindings (same pattern as rune-shell's
+# SMAppService login-item backend); Apple targets only.
+[target.'cfg(target_os = "macos")'.dependencies]
+rune-objc = { workspace = true, features = ["foundation"] }

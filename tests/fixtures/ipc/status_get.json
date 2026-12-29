@@ -1,0 +1,177 @@
+{
+  "background_monitoring": false,
+  "background_status": "not_found",
+  "counts": {
+    "acknowledged": 0,
+    "actionable": 2,
+    "findings": 4,
+    "open": 4,
+    "resolved": 0,
+    "severity": {
+      "high": 1,
+      "low": 1,
+      "medium": 1,
+      "unknown": 1
+    },
+    "suppressed": 0,
+    "total": 4
+  },
+  "coverage": {
+    "agent.config": {
+      "reason_code": "permission_denied",
+      "scope": "Declared agent configuration and MCP servers",
+      "status": "denied"
+    },
+    "by_collector": [
+      {
+        "collector_id": "agent.config",
+        "reason_code": "permission_denied",
+        "scope": "Declared agent configuration and MCP servers",
+        "status": "denied"
+      },
+      {
+        "collector_id": "cred.metadata",
+        "reason_code": "no_approved_project_roots",
+        "scope": "Credential file metadata",
+        "status": "skipped"
+      },
+      {
+        "collector_id": "dev.editors",
+        "reason_code": null,
+        "scope": "Editor extensions",
+        "status": "complete"
+      },
+      {
+        "collector_id": "dev.homebrew",
+        "reason_code": null,
+        "scope": "Homebrew formulae and casks",
+        "status": "complete"
+      },
+      {
+        "collector_id": "dev.node",
+        "reason_code": null,
+        "scope": "Node runtimes and global packages",
+        "status": "complete"
+      },
+      {
+        "collector_id": "dev.python",
+        "reason_code": "unreadable_directory",
+        "scope": "Python runtimes and environments",
+        "status": "partial"
+      },
+      {
+        "collector_id": "dev.rust",
+        "reason_code": null,
+        "scope": "Rust toolchains",
+        "status": "complete"
+      },
+      {
+        "collector_id": "sys.apps",
+        "reason_code": "osquery_unavailable",
+        "scope": "Installed applications via osquery",
+        "status": "unsupported"
+      },
+      {
+        "collector_id": "sys.listeners",
+        "reason_code": "osquery_unavailable",
+        "scope": "Non-loopback listeners via osquery",
+        "status": "unsupported"
+      },
+      {
+        "collector_id": "sys.persistence",
+        "reason_code": null,
+        "scope": "User launch item changes",
+        "status": "complete"
+      },
+      {
+        "collector_id": "sys.posture",
+        "reason_code": null,
+        "scope": "FileVault, Gatekeeper and system posture",
+        "status": "complete"
+      }
+    ],
+    "cred.metadata": {
+      "reason_code": "no_approved_project_roots",
+      "scope": "Credential file metadata",
+      "status": "skipped"
+    },
+    "dev.editors": {
+      "reason_code": null,
+      "scope": "Editor extensions",
+      "status": "complete"
+    },
+    "dev.homebrew": {
+      "reason_code": null,
+      "scope": "Homebrew formulae and casks",
+      "status": "complete"
+    },
+    "dev.node": {
+      "reason_code": null,
+      "scope": "Node runtimes and global packages",
+      "status": "complete"
+    },
+    "dev.python": {
+      "reason_code": "unreadable_directory",
+      "scope": "Python runtimes and environments",
+      "status": "partial"
+    },
+    "dev.rust": {
+      "reason_code": null,
+      "scope": "Rust toolchains",
+      "status": "complete"
+    },
+    "overall": "incomplete",
+    "sys.apps": {
+      "reason_code": "osquery_unavailable",
+      "scope": "Installed applications via osquery",
+      "status": "unsupported"
+    },
+    "sys.listeners": {
+      "reason_code": "osquery_unavailable",
+      "scope": "Non-loopback listeners via osquery",
+      "status": "unsupported"
+    },
+    "sys.persistence": {
+      "reason_code": null,
+      "scope": "User launch item changes",
+      "status": "complete"
+    },
+    "sys.posture": {
+      "reason_code": null,
+      "scope": "FileVault, Gatekeeper and system posture",
+      "status": "complete"
+    },
+    "totals": {
+      "complete": 6,
+      "denied": 1,
+      "partial": 1,
+      "skipped": 1,
+      "unsupported": 2
+    }
+  },
+  "daemon": "running",
+  "daemon_version": "0.1.2",
+  "first_run": false,
+  "generation": 1,
+  "intel": {
+    "last_refresh": null,
+    "mode": "offline",
+    "sources": []
+  },
+  "intel_freshness": "offline",
+  "onboarding_completed": true,
+  "paused": false,
+  "scan": {
+    "collector_count": 11,
+    "completed_collectors": 6,
+    "ended_at": "2026-12-22T18:00:02+00:00",
+    "generation": 1,
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "scan_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "started_at": "2026-12-22T18:00:00+00:00",
+    "state": "completed",
+    "trigger": "manual"
+  },
+  "service_mode": "session_only",
+  "status_contract": 2
+}

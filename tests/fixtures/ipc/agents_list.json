@@ -1,0 +1,62 @@
+{
+  "agents": [
+    {
+      "adapter_status": "supported",
+      "confidence": "medium",
+      "family": "claude_code",
+      "first_seen": "2026-12-01T09:00:00Z",
+      "id": "agent-claude_code-claude_user",
+      "last_seen": "2026-12-22T18:00:02Z",
+      "mcp_servers": [
+        {
+          "agent_id": "agent-claude_code-claude_user",
+          "family": "claude_code",
+          "first_seen": "2026-12-22T18:00:02Z",
+          "id": "mcp-claude-remote",
+          "label": "catalog-remote",
+          "last_seen": "2026-12-22T18:00:02Z",
+          "reviewed": false,
+          "reviewed_at": null,
+          "transport": "remote"
+        }
+      ],
+      "permission_mode": "unknown",
+      "source_label": "claude.user"
+    },
+    {
+      "adapter_status": "supported",
+      "confidence": "high",
+      "family": "codex",
+      "first_seen": "2026-12-01T09:00:00Z",
+      "id": "agent-codex-codex_config",
+      "last_seen": "2026-12-22T18:00:02Z",
+      "mcp_servers": [
+        {
+          "agent_id": "agent-codex-codex_config",
+          "family": "codex",
+          "first_seen": "2026-12-22T18:00:02Z",
+          "id": "mcp-codex-demo",
+          "label": "demo-remote",
+          "last_seen": "2026-12-22T18:00:02Z",
+          "reviewed": false,
+          "reviewed_at": null,
+          "transport": "remote"
+        },
+        {
+          "agent_id": "agent-codex-codex_config",
+          "family": "codex",
+          "first_seen": "2026-12-22T18:00:02Z",
+          "id": "mcp-codex-docs",
+          "label": "docs-search",
+          "last_seen": "2026-12-22T18:00:02Z",
+          "reviewed": false,
+          "reviewed_at": null,
+          "transport": "local"
+        }
+      ],
+      "permission_mode": "unrestricted",
+      "source_label": "codex.config"
+    }
+  ],
+  "next_cursor": null
+}

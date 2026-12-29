@@ -1,0 +1,17 @@
+{
+ "generation": 1,
+ "observed_at": "2026-12-25T10:15:30.123456+00:00",
+ "ok": true,
+ "protocol_version": 1,
+ "request_id": "fixture-1",
+ "result": {
+  "intel": {
+   "last_refresh": null,
+   "mode": "offline",
+   "sources": []
+  },
+  "last_refresh": null,
+  "mode": "offline",
+  "sources": []
+ }
+}

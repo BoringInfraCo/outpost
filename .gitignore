@@ -1,0 +1,10 @@
+/target/
+/dist/
+.build/
+.DS_Store
+*.xcresult/
+*.db
+*.sqlite3*
+.env
+*.p8
+*.p12

@@ -1,0 +1,63 @@
+[package]
+name = "outpost"
+version = "0.1.2"
+edition = "2024"
+
+[workspace]
+resolver = "3"
+members = [
+  "apps/daemon",
+  "apps/cli",
+  "crates/outpost-collectors",
+  "crates/outpost-core",
+  "crates/outpost-intel",
+  "crates/outpost-rules",
+  "crates/outpost-storage",
+  "crates/outpost-ipc",
+  "crates/outpost-mcp",
+  "platform/macos/bridge",
+  "third_party/rune/crates/rune-objc",
+]
+[workspace.package]
+edition = "2024"
+license = "MIT"
+
+[workspace.lints]
+
+[workspace.dependencies]
+# --- Outpost owned crates ---
+tokio = { version = "1.53", features = ["time", "rt-multi-thread", "macros", "sync"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.44", features = ["bundled", "chrono"] }
+uuid = { version = "1", features = ["v4"] }
+sha2 = "0.10"
+tracing = "0.1"
+thiserror = "2"
+clap = { version = "4", features = ["derive", "help"] }
+rmcp = { version = "3", features = ["macros", "server", "transport-io"] }
+objc2 = { version = "0.6" }
+
+rune-objc = { path = "third_party/rune/crates/rune-objc" }
+libc = "0.2.191"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1.53", features = ["rt"] }
+rusqlite = { version = "0.44", features = ["bundled", "chrono"] }
+outpost-daemon = { path = "apps/daemon" }
+outpost-storage = { path = "crates/outpost-storage" }
+outpost-collectors = { path = "crates/outpost-collectors" }
+outpost-rules = { path = "crates/outpost-rules" }
+outpost-core = { path = "crates/outpost-core" }
+outpost-ipc = { path = "crates/outpost-ipc" }
+outpost-intel = { path = "crates/outpost-intel" }
+chrono = { version = "0.4", features = ["serde"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+debug = 2
+
+[profile.dev]
+opt-level = 1

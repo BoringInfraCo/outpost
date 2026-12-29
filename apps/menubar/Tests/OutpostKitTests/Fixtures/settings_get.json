@@ -1,0 +1,18 @@
+{
+ "generation": 1,
+ "observed_at": "2026-12-25T10:15:30.123456+00:00",
+ "ok": true,
+ "protocol_version": 1,
+ "request_id": "fixture-1",
+ "result": {
+  "settings": {
+   "advisory_updates": false,
+   "background_monitoring": false,
+   "data_retention_days": 30,
+   "notifications": false,
+   "onboarding_completed": true,
+   "package_lookup_consent": false,
+   "paused": false
+  }
+ }
+}

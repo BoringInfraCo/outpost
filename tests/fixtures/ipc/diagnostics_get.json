@@ -1,0 +1,62 @@
+{
+  "advisories_count": 0,
+  "assets_count": 7,
+  "background_status": "not_found",
+  "bundled_app": false,
+  "collectors": [
+    "sys.posture",
+    "dev.homebrew",
+    "dev.node",
+    "dev.python",
+    "dev.rust",
+    "dev.editors",
+    "dev.tools",
+    "agent.config",
+    "cred.metadata",
+    "sys.apps",
+    "sys.listeners",
+    "sys.persistence"
+  ],
+  "daemon": "running",
+  "findings_count": 4,
+  "generation": 1,
+  "intel_mode": "offline",
+  "last_generation": 1,
+  "last_scan": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "paused": false,
+  "quick_check_ok": true,
+  "rules": [
+    "system.filevault.disabled",
+    "system.gatekeeper.disabled",
+    "credential.env.permissions",
+    "credential.ssh.permissions",
+    "agent.permission.permissive",
+    "agent.mcp.remote.unreviewed",
+    "agent.mcp.local.unreviewed",
+    "toolchain.advisory.affected",
+    "editor.extension.advisory",
+    "system.listener.nonloopback",
+    "system.persistence.changed"
+  ],
+  "scan_active": false,
+  "scans_count": 1,
+  "schema_version": 3,
+  "service_mode": "session_only",
+  "unsupported_collectors": [
+    {
+      "id": "sys.apps",
+      "reason": "osquery_unavailable",
+      "status": "unsupported"
+    },
+    {
+      "id": "sys.listeners",
+      "reason": "osquery_unavailable",
+      "status": "unsupported"
+    },
+    {
+      "id": "sys.persistence",
+      "reason": "osquery_unavailable",
+      "status": "unsupported"
+    }
+  ]
+}

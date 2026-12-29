@@ -1,0 +1,48 @@
+{
+ "generation": 1,
+ "observed_at": "2026-12-25T10:15:30.123456+00:00",
+ "ok": true,
+ "protocol_version": 1,
+ "request_id": "fixture-1",
+ "result": {
+  "items": [
+   {
+    "canonical_name": "example-tool",
+    "confidence": "high",
+    "ecosystem": "cursor",
+    "first_seen": "2026-12-25T10:15:30.123456+00:00",
+    "id": "00000000-0000-4000-8000-000000000008",
+    "kind": "extension",
+    "last_seen": "2026-12-25T10:15:30.123456+00:00",
+    "location_label": "~/example-project",
+    "source": "cursor.extensions",
+    "version": "110.4.0"
+   },
+   {
+    "canonical_name": "example-tool",
+    "confidence": "high",
+    "ecosystem": "homebrew",
+    "first_seen": "2026-12-25T10:15:30.123456+00:00",
+    "id": "00000000-0000-4000-8000-000000000009",
+    "kind": "package",
+    "last_seen": "2026-12-25T10:15:30.123456+00:00",
+    "location_label": "~/example-project",
+    "source": "homebrew.cellar",
+    "version": "2026-11-05"
+   },
+   {
+    "canonical_name": "example-tool",
+    "confidence": "high",
+    "ecosystem": "pypi",
+    "first_seen": "2026-12-25T10:15:30.123456+00:00",
+    "id": "00000000-0000-4000-8000-000000000010",
+    "kind": "package",
+    "last_seen": "2026-12-25T10:15:30.123456+00:00",
+    "location_label": "~/example-project",
+    "source": "uv",
+    "version": "2.16.0"
+   }
+  ],
+  "next_cursor": "1:0413e47d-b9dd-07e9-bfa9-f240b42d9858"
+ }
+}

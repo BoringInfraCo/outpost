@@ -1,0 +1,18 @@
+{
+  "info": {
+    "author": "xcode",
+    "version": 1
+  },
+  "images": [
+    {
+      "idiom": "mac",
+      "scale": "1x",
+      "filename": "OutpostDeveloperTools.png"
+    },
+    {
+      "idiom": "mac",
+      "scale": "2x",
+      "filename": "OutpostDeveloperTools@2x.png"
+    }
+  ]
+}

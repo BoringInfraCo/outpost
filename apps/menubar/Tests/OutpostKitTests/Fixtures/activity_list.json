@@ -1,0 +1,47 @@
+{
+ "generation": 1,
+ "observed_at": "2026-12-25T10:15:30.123456+00:00",
+ "ok": true,
+ "protocol_version": 1,
+ "request_id": "fixture-1",
+ "result": {
+  "items": [
+   {
+    "id": "00000000-0000-4000-8000-000000000011",
+    "kind": "setting_changed",
+    "related_id": null,
+    "sanitized_summary": "Synthetic summary text",
+    "timestamp": "2026-12-25T10:15:30.123456+00:00"
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000012",
+    "kind": "finding_opened",
+    "related_id": "00000000-0000-4000-8000-000000000013",
+    "sanitized_summary": "Synthetic summary text",
+    "timestamp": "2026-12-25T10:15:30.123456+00:00"
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000014",
+    "kind": "finding_opened",
+    "related_id": "00000000-0000-4000-8000-000000000006",
+    "sanitized_summary": "Synthetic summary text",
+    "timestamp": "2026-12-25T10:15:30.123456+00:00"
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000015",
+    "kind": "finding_opened",
+    "related_id": "00000000-0000-4000-8000-000000000016",
+    "sanitized_summary": "Synthetic summary text",
+    "timestamp": "2026-12-25T10:15:30.123456+00:00"
+   },
+   {
+    "id": "00000000-0000-4000-8000-000000000017",
+    "kind": "scan_partial",
+    "related_id": "00000000-0000-4000-8000-000000000001",
+    "sanitized_summary": "Synthetic summary text",
+    "timestamp": "2026-12-25T10:15:30.123456+00:00"
+   }
+  ],
+  "next_cursor": "1:2026-12-25T19:12:55.919091000Z:eb18c507-178a-459e-84f2-57b20b29c5d1"
+ }
+}

@@ -1,0 +1,18 @@
+{
+  "info": {
+    "author": "xcode",
+    "version": 1
+  },
+  "images": [
+    {
+      "idiom": "mac",
+      "scale": "1x",
+      "filename": "OutpostScanCoverage.png"
+    },
+    {
+      "idiom": "mac",
+      "scale": "2x",
+      "filename": "OutpostScanCoverage@2x.png"
+    }
+  ]
+}

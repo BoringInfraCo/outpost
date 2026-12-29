@@ -1,0 +1,165 @@
+{
+ "generation": 1,
+ "observed_at": "2026-12-25T10:15:30.123456+00:00",
+ "ok": true,
+ "protocol_version": 1,
+ "request_id": "fixture-1",
+ "result": {
+  "background_monitoring": false,
+  "background_status": "not_found",
+  "counts": {
+   "actionable": 14,
+   "findings": 14,
+   "open": 14,
+   "total": 14
+  },
+  "coverage": {
+   "agent.config": {
+    "reason_code": "opencode_config_unknown_mcp_transport",
+    "scope": "codex.config,claude.settings,claude.user,opencode.config,cursor.mcp",
+    "status": "partial"
+   },
+   "by_collector": [
+    {
+     "collector_id": "agent.config",
+     "reason_code": "opencode_config_unknown_mcp_transport",
+     "scope": "codex.config,claude.settings,claude.user,opencode.config,cursor.mcp",
+     "status": "partial"
+    },
+    {
+     "collector_id": "cred.metadata",
+     "reason_code": "no_approved_project_roots",
+     "scope": "credential.env_metadata,credential.ssh_metadata",
+     "status": "skipped"
+    },
+    {
+     "collector_id": "dev.editors",
+     "reason_code": "malformed_entry",
+     "scope": "vscode.extensions,cursor.extensions",
+     "status": "partial"
+    },
+    {
+     "collector_id": "dev.homebrew",
+     "reason_code": null,
+     "scope": "homebrew.cellar,caskroom",
+     "status": "complete"
+    },
+    {
+     "collector_id": "dev.node",
+     "reason_code": null,
+     "scope": "node.runtime,npm.global",
+     "status": "complete"
+    },
+    {
+     "collector_id": "dev.python",
+     "reason_code": null,
+     "scope": "python.uv_tools,python.virtualenvs,python.project_venvs",
+     "status": "complete"
+    },
+    {
+     "collector_id": "dev.rust",
+     "reason_code": "malformed_entry",
+     "scope": "cargo.installs",
+     "status": "partial"
+    },
+    {
+     "collector_id": "sys.apps",
+     "reason_code": "osquery_unavailable",
+     "scope": "apps.bundle,bundle_version",
+     "status": "unsupported"
+    },
+    {
+     "collector_id": "sys.listeners",
+     "reason_code": "osquery_unavailable",
+     "scope": "listeners.bind,port",
+     "status": "unsupported"
+    },
+    {
+     "collector_id": "sys.persistence",
+     "reason_code": "osquery_unavailable",
+     "scope": "launchd.user_agents,startup_items.user",
+     "status": "unsupported"
+    },
+    {
+     "collector_id": "sys.posture",
+     "reason_code": null,
+     "scope": "os.version,filevault,gatekeeper",
+     "status": "complete"
+    }
+   ],
+   "cred.metadata": {
+    "reason_code": "no_approved_project_roots",
+    "scope": "credential.env_metadata,credential.ssh_metadata",
+    "status": "skipped"
+   },
+   "dev.editors": {
+    "reason_code": "malformed_entry",
+    "scope": "vscode.extensions,cursor.extensions",
+    "status": "partial"
+   },
+   "dev.homebrew": {
+    "reason_code": null,
+    "scope": "homebrew.cellar,caskroom",
+    "status": "complete"
+   },
+   "dev.node": {
+    "reason_code": null,
+    "scope": "node.runtime,npm.global",
+    "status": "complete"
+   },
+   "dev.python": {
+    "reason_code": null,
+    "scope": "python.uv_tools,python.virtualenvs,python.project_venvs",
+    "status": "complete"
+   },
+   "dev.rust": {
+    "reason_code": "malformed_entry",
+    "scope": "cargo.installs",
+    "status": "partial"
+   },
+   "sys.apps": {
+    "reason_code": "osquery_unavailable",
+    "scope": "apps.bundle,bundle_version",
+    "status": "unsupported"
+   },
+   "sys.listeners": {
+    "reason_code": "osquery_unavailable",
+    "scope": "listeners.bind,port",
+    "status": "unsupported"
+   },
+   "sys.persistence": {
+    "reason_code": "osquery_unavailable",
+    "scope": "launchd.user_agents,startup_items.user",
+    "status": "unsupported"
+   },
+   "sys.posture": {
+    "reason_code": null,
+    "scope": "os.version,filevault,gatekeeper",
+    "status": "complete"
+   }
+  },
+  "daemon": "running",
+  "first_run": false,
+  "generation": 1,
+  "intel": {
+   "last_refresh": null,
+   "mode": "offline",
+   "sources": []
+  },
+  "intel_freshness": "offline",
+  "onboarding_completed": true,
+  "paused": false,
+  "scan": {
+   "collector_count": 11,
+   "completed_collectors": 4,
+   "ended_at": "2026-12-25T10:15:30.123456+00:00",
+   "generation": 1,
+   "id": "00000000-0000-4000-8000-000000000001",
+   "scan_id": "00000000-0000-4000-8000-000000000001",
+   "started_at": "2026-12-25T10:15:30.123456+00:00",
+   "state": "completed",
+   "trigger": "manual"
+  },
+  "service_mode": "session_only"
+ }
+}

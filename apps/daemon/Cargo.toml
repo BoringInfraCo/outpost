@@ -1,0 +1,33 @@
+[package]
+name = "outpost-daemon"
+version = "0.1.2"
+edition = "2024"
+description = "Outpost background daemon: single SQLite writer, collectors, rules, local IPC."
+license = "MIT"
+
+[dependencies]
+outpost-collectors = { path = "../../crates/outpost-collectors" }
+outpost-core = { path = "../../crates/outpost-core" }
+outpost-rules = { path = "../../crates/outpost-rules" }
+outpost-storage = { path = "../../crates/outpost-storage" }
+outpost-ipc = { path = "../../crates/outpost-ipc" }
+outpost-intel = { path = "../../crates/outpost-intel" }
+outpost-platform-macos = { path = "../../platform/macos/bridge" }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { workspace = true }
+rusqlite = { workspace = true, features = ["bundled", "chrono"] }
+libc = "0.2"
+
+[[bin]]
+name = "outpost-daemon"
+path = "src/main.rs"
+
+[dev-dependencies]
+tempfile = "3"

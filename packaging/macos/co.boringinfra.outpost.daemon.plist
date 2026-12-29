@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- LaunchAgent registered via SMAppService.agentServiceWithPlistName:
+     by the packaged desktop app (platform/macos/bridge). __INSTALL_PATH__
+     is substituted by scripts/package-macos.sh (default
+     /Applications/Outpost.app); install the app at that path.
+     KeepAlive gives the bounded restart RELIABILITY_ENGINEERING.md
+     requires for daemon crashes; ThrottleInterval bounds the restart
+     rate (also the ownership-transfer gap when the desktop quits a
+     session daemon that the LaunchAgent will restart). -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>co.boringinfra.outpost.daemon</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__INSTALL_PATH__/Contents/MacOS/outpost-daemon</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+</dict>
+</plist>

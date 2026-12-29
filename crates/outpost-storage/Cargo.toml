@@ -1,0 +1,19 @@
+[package]
+name = "outpost-storage"
+version = "0.1.0"
+edition = "2024"
+description = "Outpost SQLite storage: single writer, migrations, transactions."
+license = "MIT"
+
+[dependencies]
+outpost-core = { path = "../outpost-core" }
+rusqlite = { workspace = true, features = ["bundled", "chrono"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

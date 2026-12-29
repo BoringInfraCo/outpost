@@ -1,0 +1,11 @@
+{
+  "settings": {
+    "advisory_updates": false,
+    "background_monitoring": false,
+    "data_retention_days": 30,
+    "notifications": false,
+    "onboarding_completed": true,
+    "package_lookup_consent": false,
+    "paused": false
+  }
+}

@@ -1,0 +1,15 @@
+[package]
+name = "outpost-ipc"
+version = "0.1.0"
+edition = "2024"
+description = "Outpost local IPC: authenticated Unix domain socket, length-prefixed JSON protocol v1."
+license = "MIT"
+
+[dependencies]
+outpost-core = { path = "../outpost-core" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+tokio = { workspace = true, features = ["net", "io-util"] }
+chrono = { version = "0.4", features = ["serde"] }
+libc = "0.2"
+thiserror = { workspace = true }

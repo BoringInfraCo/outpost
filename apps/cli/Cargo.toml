@@ -1,0 +1,21 @@
+[package]
+name = "outpost-cli"
+version = "0.1.2"
+edition = "2024"
+description = "Outpost CLI: status, scan, findings, inventory, agents, activity, doctor, recheck, mcp."
+license = "MIT"
+
+[dependencies]
+outpost-core = { path = "../../crates/outpost-core" }
+outpost-ipc = { path = "../../crates/outpost-ipc" }
+outpost-mcp = { path = "../../crates/outpost-mcp" }
+clap = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true, features = ["net"] }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+
+[[bin]]
+name = "outpost"
+path = "src/main.rs"

@@ -1,0 +1,21 @@
+[package]
+name = "outpost-rules"
+version = "0.1.0"
+edition = "2024"
+description = "Outpost detection rules: pure, versioned, deterministic predicates."
+license = "MIT"
+
+[dependencies]
+outpost-core = { path = "../outpost-core" }
+outpost-collectors = { path = "../outpost-collectors" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true }
+chrono = { version = "0.4", features = ["serde"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

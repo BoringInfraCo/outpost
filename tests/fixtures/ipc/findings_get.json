@@ -1,0 +1,91 @@
+{
+  "acknowledgement_reason": null,
+  "asset_id": "11111111-1111-4111-8111-111111111111",
+  "confidence": "high",
+  "coverage_status": "complete",
+  "evidence_refs": [
+    "collector=sys.posture",
+    "filevault_state=disabled",
+    "rule=system.filevault.disabled@1"
+  ],
+  "finding": {
+    "acknowledgement_reason": null,
+    "asset_id": "11111111-1111-4111-8111-111111111111",
+    "confidence": "high",
+    "coverage_status": "complete",
+    "evidence_refs": [
+      "collector=sys.posture",
+      "filevault_state=disabled",
+      "rule=system.filevault.disabled@1"
+    ],
+    "fingerprint": "rule:system.filevault.disabled:filevault=disabled",
+    "first_seen": "2026-12-22T18:00:02Z",
+    "guidance_id": "enable_filevault",
+    "id": "106293d1-8299-454f-853f-1d6549d76878",
+    "last_seen": "2026-12-22T18:00:02Z",
+    "last_verified_at": "2026-12-22T18:00:02Z",
+    "lifecycle": "open",
+    "resolved_at": null,
+    "resolved_reason": null,
+    "rule_id": "system.filevault.disabled",
+    "rule_version": 1,
+    "severity": "high",
+    "summary": "FileVault is reported disabled for the current macOS installation. Disk encryption protects local data at rest.",
+    "suppression_reason": null,
+    "suppression_until": null,
+    "title": "FileVault disk encryption is not enabled"
+  },
+  "fingerprint": "rule:system.filevault.disabled:filevault=disabled",
+  "first_seen": "2026-12-22T18:00:02Z",
+  "guidance": {
+    "id": "enable_filevault",
+    "prerequisites": [
+      "Administrator access is required for system settings changes."
+    ],
+    "risks": [
+      "Recovery key loss can make data unrecoverable.",
+      "Encryption may take time and use background CPU/IO."
+    ],
+    "steps": [
+      "Open System Settings > Privacy & Security > FileVault.",
+      "Choose Turn On FileVault and follow the system prompts, storing the recovery key safely.",
+      "Return to Outpost and recheck the finding after encryption finishes."
+    ],
+    "summary": "FileVault is reported disabled. Disk encryption protects local data at rest.",
+    "title": "Review full-disk encryption"
+  },
+  "guidance_id": "enable_filevault",
+  "history": [
+    {
+      "confidence": "high",
+      "coverage_status": "complete",
+      "evidence_refs": [
+        "collector=sys.posture",
+        "filevault_state=disabled",
+        "rule=system.filevault.disabled@1"
+      ],
+      "finding_id": "106293d1-8299-454f-853f-1d6549d76878",
+      "id": "cb11780e-4008-43f2-a1df-41d382d3a602",
+      "lifecycle": "open",
+      "observed_at": "2026-12-22T18:00:02Z",
+      "reason": "opened",
+      "scan_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "severity": "high",
+      "summary": "FileVault is reported disabled for the current macOS installation. Disk encryption protects local data at rest.",
+      "title": "FileVault disk encryption is not enabled"
+    }
+  ],
+  "id": "106293d1-8299-454f-853f-1d6549d76878",
+  "last_seen": "2026-12-22T18:00:02Z",
+  "last_verified_at": "2026-12-22T18:00:02Z",
+  "lifecycle": "open",
+  "resolved_at": null,
+  "resolved_reason": null,
+  "rule_id": "system.filevault.disabled",
+  "rule_version": 1,
+  "severity": "high",
+  "summary": "FileVault is reported disabled for the current macOS installation. Disk encryption protects local data at rest.",
+  "suppression_reason": null,
+  "suppression_until": null,
+  "title": "FileVault disk encryption is not enabled"
+}

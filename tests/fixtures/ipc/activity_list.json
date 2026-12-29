@@ -1,0 +1,61 @@
+{
+  "items": [
+    {
+      "id": "dd252b7c-b559-4052-8f72-e3cc20309739",
+      "kind": "finding_opened",
+      "related_id": "ecbdc682-02a5-44b7-aa4c-5831678bef63",
+      "sanitized_summary": "Finding opened: agent.mcp.remote.unreviewed",
+      "timestamp": "2026-12-22T18:00:02Z"
+    },
+    {
+      "id": "6d499187-f5a0-4db8-9935-3470d5cfb941",
+      "kind": "scan_partial",
+      "related_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "sanitized_summary": "Scan partial: generation 1, 4 findings observed, 0 stale",
+      "timestamp": "2026-12-22T18:00:02Z"
+    },
+    {
+      "id": "64f43a5d-10b6-4994-b1b9-58981e6a7c60",
+      "kind": "finding_opened",
+      "related_id": "69535dd8-385c-4635-b220-318c098d8ba6",
+      "sanitized_summary": "Finding opened: agent.permission.permissive",
+      "timestamp": "2026-12-22T18:00:02Z"
+    },
+    {
+      "id": "4d705de4-539e-42b1-8021-8a73876fd1ab",
+      "kind": "finding_opened",
+      "related_id": "675fa1dd-d8ca-4a7a-b475-f67e68ee0d80",
+      "sanitized_summary": "Finding opened: toolchain.advisory.affected",
+      "timestamp": "2026-12-22T18:00:02Z"
+    },
+    {
+      "id": "15fe4d65-e09d-4a48-8ddf-dce11629efa4",
+      "kind": "finding_opened",
+      "related_id": "106293d1-8299-454f-853f-1d6549d76878",
+      "sanitized_summary": "Finding opened: system.filevault.disabled",
+      "timestamp": "2026-12-22T18:00:02Z"
+    },
+    {
+      "id": "b390cbcd-d5ce-415a-83a9-ca59f9fb2e95",
+      "kind": "setting_changed",
+      "related_id": null,
+      "sanitized_summary": "Setting updated: paused",
+      "timestamp": "2026-12-22T17:59:31Z"
+    },
+    {
+      "id": "1492756c-d4be-411f-89de-696253d364ec",
+      "kind": "setting_changed",
+      "related_id": null,
+      "sanitized_summary": "Setting updated: onboarding_completed",
+      "timestamp": "2026-12-22T17:59:30Z"
+    },
+    {
+      "id": "b1025dc7-2863-45e5-b480-359b8a797f90",
+      "kind": "daemon_started",
+      "related_id": null,
+      "sanitized_summary": "Daemon started",
+      "timestamp": "2026-12-22T17:59:00Z"
+    }
+  ],
+  "next_cursor": null
+}

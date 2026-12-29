@@ -1,0 +1,89 @@
+{
+  "items": [
+    {
+      "canonical_name": "system.posture",
+      "confidence": "high",
+      "ecosystem": null,
+      "first_seen": "2026-12-01T09:00:00Z",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "kind": "system",
+      "last_seen": "2026-12-22T18:00:02Z",
+      "location_label": "system.posture",
+      "source": "sys.posture",
+      "version": null
+    },
+    {
+      "canonical_name": "codex",
+      "confidence": "high",
+      "ecosystem": null,
+      "first_seen": "2026-12-01T09:00:00Z",
+      "id": "22222222-2222-4222-8222-222222222222",
+      "kind": "agent",
+      "last_seen": "2026-12-22T18:00:02Z",
+      "location_label": "codex.config",
+      "source": "agent.config",
+      "version": null
+    },
+    {
+      "canonical_name": "claude_code",
+      "confidence": "medium",
+      "ecosystem": null,
+      "first_seen": "2026-12-01T09:00:00Z",
+      "id": "33333333-3333-4333-8333-333333333333",
+      "kind": "agent",
+      "last_seen": "2026-12-22T18:00:02Z",
+      "location_label": "claude.user",
+      "source": "agent.config",
+      "version": null
+    },
+    {
+      "canonical_name": "requests",
+      "confidence": "medium",
+      "ecosystem": "pypi",
+      "first_seen": "2026-12-01T09:00:00Z",
+      "id": "44444444-4444-4444-8444-444444444444",
+      "kind": "package",
+      "last_seen": "2026-12-22T18:00:02Z",
+      "location_label": "python.site_packages",
+      "source": "pip.global",
+      "version": "2.31.0"
+    },
+    {
+      "canonical_name": "node",
+      "confidence": "high",
+      "ecosystem": "node",
+      "first_seen": "2026-12-01T09:00:00Z",
+      "id": "55555555-5555-4555-8555-555555555555",
+      "kind": "runtime",
+      "last_seen": "2026-12-22T18:00:02Z",
+      "location_label": "node.nvm",
+      "source": "nvm",
+      "version": "20.11.1"
+    },
+    {
+      "canonical_name": "git",
+      "confidence": "medium",
+      "ecosystem": "homebrew",
+      "first_seen": "2026-12-01T09:00:00Z",
+      "id": "66666666-6666-4666-8666-666666666666",
+      "kind": "tool",
+      "last_seen": "2026-12-22T18:00:02Z",
+      "location_label": "homebrew.cellar",
+      "source": "homebrew",
+      "version": null
+    },
+    {
+      "canonical_name": "ms-python.python",
+      "confidence": "high",
+      "ecosystem": null,
+      "first_seen": "2026-12-01T09:00:00Z",
+      "id": "77777777-7777-4777-8777-777777777777",
+      "kind": "extension",
+      "last_seen": "2026-12-22T18:00:02Z",
+      "location_label": "editors.vscode_extensions",
+      "source": "vs_code",
+      "version": "2026.4.0"
+    }
+  ],
+  "next_cursor": null
+}

@@ -1,0 +1,112 @@
+{
+  "collector_count": 11,
+  "completed_collectors": 6,
+  "coverage": [
+    {
+      "collector_id": "agent.config",
+      "duration_ms": 12,
+      "error": null,
+      "observed_at": "2026-12-22T18:00:02Z",
+      "reason_code": "permission_denied",
+      "scope": "Declared agent configuration and MCP servers",
+      "status": "denied"
+    },
+    {
+      "collector_id": "cred.metadata",
+      "duration_ms": 12,
+      "error": null,
+      "observed_at": "2026-12-22T18:00:02Z",
+      "reason_code": "no_approved_project_roots",
+      "scope": "Credential file metadata",
+      "status": "skipped"
+    },
+    {
+      "collector_id": "dev.editors",
+      "duration_ms": 12,
+      "error": null,
+      "observed_at": "2026-12-22T18:00:02Z",
+      "reason_code": null,
+      "scope": "Editor extensions",
+      "status": "complete"
+    },
+    {
+      "collector_id": "dev.homebrew",
+      "duration_ms": 12,
+      "error": null,
+      "observed_at": "2026-12-22T18:00:02Z",
+      "reason_code": null,
+      "scope": "Homebrew formulae and casks",
+      "status": "complete"
+    },
+    {
+      "collector_id": "dev.node",
+      "duration_ms": 12,
+      "error": null,
+      "observed_at": "2026-12-22T18:00:02Z",
+      "reason_code": null,
+      "scope": "Node runtimes and global packages",
+      "status": "complete"
+    },
+    {
+      "collector_id": "dev.python",
+      "duration_ms": 12,
+      "error": null,
+      "observed_at": "2026-12-22T18:00:02Z",
+      "reason_code": "unreadable_directory",
+      "scope": "Python runtimes and environments",
+      "status": "partial"
+    },
+    {
+      "collector_id": "dev.rust",
+      "duration_ms": 12,
+      "error": null,
+      "observed_at": "2026-12-22T18:00:02Z",
+      "reason_code": null,
+      "scope": "Rust toolchains",
+      "status": "complete"
+    },
+    {
+      "collector_id": "sys.apps",
+      "duration_ms": 12,
+      "error": null,
+      "observed_at": "2026-12-22T18:00:02Z",
+      "reason_code": "osquery_unavailable",
+      "scope": "Installed applications via osquery",
+      "status": "unsupported"
+    },
+    {
+      "collector_id": "sys.listeners",
+      "duration_ms": 12,
+      "error": null,
+      "observed_at": "2026-12-22T18:00:02Z",
+      "reason_code": "osquery_unavailable",
+      "scope": "Non-loopback listeners via osquery",
+      "status": "unsupported"
+    },
+    {
+      "collector_id": "sys.persistence",
+      "duration_ms": 12,
+      "error": null,
+      "observed_at": "2026-12-22T18:00:02Z",
+      "reason_code": null,
+      "scope": "User launch item changes",
+      "status": "complete"
+    },
+    {
+      "collector_id": "sys.posture",
+      "duration_ms": 12,
+      "error": null,
+      "observed_at": "2026-12-22T18:00:02Z",
+      "reason_code": null,
+      "scope": "FileVault, Gatekeeper and system posture",
+      "status": "complete"
+    }
+  ],
+  "ended_at": "2026-12-22T18:00:02+00:00",
+  "generation": 1,
+  "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "scan_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "started_at": "2026-12-22T18:00:00+00:00",
+  "state": "completed",
+  "trigger": "manual"
+}
