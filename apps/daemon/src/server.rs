@@ -389,6 +389,8 @@ fn handle_status_get(request: Request, pipeline: &ScanPipeline) -> Response {
                 "counts": status.counts,
                 "status_contract": 2,
                 "daemon_version": env!("CARGO_PKG_VERSION"),
+                "daemon_build": include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../BUILD_NUMBER"))
+                    .trim().parse::<u64>().expect("numeric Outpost build number"),
                 "intel": intel,
                 "intel_freshness": status.intel.mode,
                 "paused": status.paused,

@@ -87,10 +87,9 @@ private struct MenuBarRoot: View {
                 selectedActivity = SelectedActivity(event: event, generation: store.snapshot.generation)
                 NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: "outpost.activity")
-            }
+            },
+            onVisibilityChange: { store.startPolling(visible: $0) }
         )
-        .onAppear { store.startPolling(visible: true) }
-        .onDisappear { store.startPolling(visible: false) }
         .onReceive(NotificationCenter.default.publisher(for: .outpostWillTerminate)) { _ in
             services.stopSessionDaemon()
             store.stopPolling()
@@ -204,5 +203,17 @@ struct OutpostApp: App {
             SettingsView(store: store, services: services)
         }
         .windowResizability(.contentMinSize)
+        .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About Outpost") {
+                    // Suppress AppKit's default short-version (build) line.
+                    NSApp.orderFrontStandardAboutPanel(options: [
+                        .applicationName: OutpostVersion.title,
+                        .applicationVersion: "",
+                        .version: ""
+                    ])
+                }
+            }
+        }
     }
 }

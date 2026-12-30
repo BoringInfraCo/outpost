@@ -187,6 +187,14 @@ fn status_scan_findings_share_one_generation() {
         12
     );
     assert_eq!(status["status_contract"], 2);
+    assert_eq!(status["daemon_version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(
+        status["daemon_build"],
+        include_str!("../BUILD_NUMBER")
+            .trim()
+            .parse::<u64>()
+            .unwrap()
+    );
     let counts = &status["counts"];
     assert_eq!(
         counts["severity"]

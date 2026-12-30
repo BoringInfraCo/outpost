@@ -13,12 +13,12 @@ public struct SeverityLabel: View {
     public var body: some View {
         HStack(spacing: 6) {
             Text(severity.displayName)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(OutpostTokens.color(for: severity))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .background(OutpostTokens.chipFill(for: severity))
-                .clipShape(Capsule())
+                .clipShape(RoundedRectangle(cornerRadius: 6))
             if let confidence {
                 Text("· \(confidence.displayName) confidence")
                     .font(.system(size: 11))
@@ -211,6 +211,16 @@ public struct PopoverView: View {
     public var onQuitUI: () -> Void
     public var onOpenActivity: (Activity) -> Void
 
+    public var onVisibilityChange: (Bool) -> Void = { _ in }
+    @State private var panelVisible = false
+    // MenuBarExtra can propose zero height to a flexible ScrollView. Start
+    // with room for the overview and fit the document up to the scroll cap.
+    @State private var documentHeight: CGFloat = 280
+    // Only the hosted snapshot harness supplies a phase or collector caption.
+    var snapshotFrame: Int?
+    var snapshotCaption: String?
+    private var scanningOverview: Bool { store.category == .overview && store.activeScan != nil }
+
     @State private var toolFilter = ""
     @State private var detailFindingId: String?
     @State private var showCoverageBreakdown = false
@@ -224,7 +234,8 @@ public struct PopoverView: View {
         onOpenExplorer: @escaping () -> Void,
         onOpenSettings: @escaping () -> Void,
         onQuitUI: @escaping () -> Void,
-        onOpenActivity: @escaping (Activity) -> Void = { _ in }
+        onOpenActivity: @escaping (Activity) -> Void = { _ in },
+        onVisibilityChange: @escaping (Bool) -> Void = { _ in }
     ) {
         self.store = store
         self.fixtureVisible = fixtureVisible
@@ -235,6 +246,7 @@ public struct PopoverView: View {
         self.onOpenSettings = onOpenSettings
         self.onQuitUI = onQuitUI
         self.onOpenActivity = onOpenActivity
+        self.onVisibilityChange = onVisibilityChange
     }
 
     public var body: some View {
@@ -266,7 +278,7 @@ public struct PopoverView: View {
             }
             categoryTabs
             content
-            if let error = store.lastError {
+            if let error = store.lastError ?? store.scanIssue {
                 Text(error)
                     .font(.system(size: 11))
                     .foregroundStyle(OutpostTokens.criticalHigh)
@@ -279,27 +291,46 @@ public struct PopoverView: View {
             footer
             }
         }
+        .padding(1)
         .frame(width: width)
         .background(OutpostTokens.canvas)
-        .background(PopoverWindowAccess { backwards in
-            let tabs = PopoverCategory.primaryTabs
-            guard let focus = focusedCategory, let index = tabs.firstIndex(of: focus) else { return false }
-            let next = index + (backwards ? -1 : 1)
-            guard tabs.indices.contains(next) else { return false }
-            focusedCategory = tabs[next]
-            return true
-        })
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(OutpostTokens.border))
+        .background {
+            if !snapshotMode { windowAccess }
+        }
         .onAppear {
             focusedCategory = store.category
+        }
+        .onDisappear {
+            if panelVisible {
+                panelVisible = false
+                onVisibilityChange(false)
+            }
         }
         .onChange(of: store.category) { _, _ in
             Task { await store.refreshVisible() }
         }
     }
 
+    private var windowAccess: some View {
+        PopoverWindowAccess(visibility: { visible in
+            guard panelVisible != visible else { return }
+            panelVisible = visible
+            onVisibilityChange(visible)
+        }) { backwards in
+            let tabs = PopoverCategory.primaryTabs
+            guard let focus = focusedCategory, let index = tabs.firstIndex(of: focus) else { return false }
+            let next = index + (backwards ? -1 : 1)
+            guard tabs.indices.contains(next) else { return false }
+            focusedCategory = tabs[next]
+            return true
+        }
+    }
+
     private var needsOnboarding: Bool {
         guard let status = store.snapshot.status else { return false }
-        return status.firstRun || (store.snapshot.settings?.onboardingCompleted == false && status.onboardingCompleted == false)
+        return !store.isScanning && (status.firstRun || (store.snapshot.settings?.onboardingCompleted == false && status.onboardingCompleted == false))
     }
 
     private var header: some View {
@@ -307,7 +338,7 @@ public struct PopoverView: View {
             HStack(spacing: 10) {
                 OutpostArt(name: OutpostAssets.badge, width: 29, height: 29)
                 Text("Outpost")
-                    .font(.system(size: 19, weight: .bold))
+                    .font(.system(size: 19, weight: .bold)).tracking(-0.55)
                     .foregroundStyle(OutpostTokens.textPrimary)
                 Spacer()
                 connectionIndicator
@@ -318,20 +349,9 @@ public struct PopoverView: View {
                     .foregroundStyle(OutpostTokens.medium)
                     .accessibilityIdentifier("status.stale")
             }
-            if let scan = store.snapshot.status?.scan, scan.isRunning {
-                HStack(spacing: 8) {
-                    ProgressView(value: Double(scan.completedCollectors), total: Double(max(1, scan.collectorCount)))
-                        .frame(width: 140)
-                    Text("Scanning \(scan.completedCollectors)/\(scan.collectorCount)")
-                        .font(.system(size: 11))
-                        .foregroundStyle(OutpostTokens.textSecondary)
-                }
-                .accessibilityIdentifier("scan.progress")
-            }
         }
         .padding(.horizontal, 18)
         .padding(.top, 18)
-        .padding(.bottom, 8)
     }
 
     private var connectionIndicator: some View {
@@ -340,7 +360,6 @@ public struct PopoverView: View {
             if case .connecting = store.connection { return "Connecting" }
             if store.isStale { return "Stale" }
             if store.paused { return "Paused" }
-            if store.isScanning { return "Scanning" }
             return connected ? "Connected" : "Unavailable"
         }()
         return HStack(spacing: 6) {
@@ -348,8 +367,8 @@ public struct PopoverView: View {
                 .fill(connected && !store.paused ? OutpostTokens.connected : OutpostTokens.medium)
                 .frame(width: 6, height: 6)
             Text(label)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(OutpostTokens.textSecondary)
+                .font(.system(size: 12))
+                .foregroundStyle(connected && !store.paused ? OutpostTokens.connected : OutpostTokens.textSecondary)
         }
         .accessibilityIdentifier("status.connection")
         .accessibilityLabel(label)
@@ -367,7 +386,7 @@ public struct PopoverView: View {
                         .font(.system(size: 12, weight: store.category == category ? .semibold : .regular))
                         .foregroundStyle(store.category == category ? OutpostTokens.textPrimary : OutpostTokens.textSecondary)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 32)
+                        .frame(height: 26)
                         .background(
                             RoundedRectangle(cornerRadius: 8)
                                 .fill(store.category == category ? OutpostTokens.selection : Color.clear)
@@ -398,7 +417,7 @@ public struct PopoverView: View {
 
     @ViewBuilder
     private var content: some View {
-        if !store.isConnected {
+        if !store.isConnected && !(store.category == .overview && !store.topFindings.isEmpty) {
             EmptyStateView(
                 title: "Daemon unavailable",
                 message: "Results unknown. Check Settings → General for session monitoring.",
@@ -430,8 +449,14 @@ public struct PopoverView: View {
                     }
                 }
                 .padding(.horizontal, 18)
+                .onGeometryChange(for: CGFloat.self) { geometry in
+                    min(420, geometry.size.height)
+                } action: { height in
+                    if height > 0 { documentHeight = height }
+                }
             }
-            .frame(maxHeight: 420)
+            .frame(height: documentHeight)
+            .scrollBounceBehavior(.basedOnSize)
         }
     }
 
@@ -442,8 +467,20 @@ public struct PopoverView: View {
 
     @ViewBuilder
     private var overviewContent: some View {
-        summaryTiles
-        if store.hasCurrentResults && store.snapshot.status?.counts.open == 0 {
+        if let scan = store.activeScan {
+            ScanCard(scan: scan, visible: panelVisible && !snapshotMode,
+                     frozenFrame: snapshotMode ? snapshotFrame : nil,
+                     previewCaption: snapshotMode ? snapshotCaption : nil)
+                .id(scan.id)
+                .padding(.bottom, 8)
+        } else {
+            summaryTiles
+        }
+        if store.isScanning && store.snapshot.status?.generation == 0 {
+            Text("Your first scan is in progress. Findings will appear when it finishes.")
+                .font(.system(size: 12))
+                .foregroundStyle(OutpostTokens.textSecondary)
+        } else if store.hasCurrentResults && store.snapshot.status?.counts.open == 0 {
             EmptyStateView(
                 title: "No findings in completed checks",
                 message: store.snapshot.status?.coverage.incomplete.isEmpty == false
@@ -452,7 +489,7 @@ public struct PopoverView: View {
             )
         } else {
             HStack {
-                Text("Recent findings")
+                Text(findingsHeading)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(OutpostTokens.textPrimary)
                 Spacer()
@@ -465,12 +502,15 @@ public struct PopoverView: View {
                 .foregroundStyle(OutpostTokens.textSecondary)
                 .accessibilityIdentifier("overview.seeAll")
             }
-            ForEach(Array(store.topFindings.prefix(3).enumerated()), id: \.element.id) { index, item in
-                RecentFindingRow(item: item) { openFinding(item.id) }
-                if index < min(2, store.topFindings.prefix(3).count - 1) {
-                    Divider().overlay(OutpostTokens.border)
+            let rows = (snapshotMode ? store.snapshot.openFindings : store.topFindings).prefix(3)
+            VStack(spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, item in
+                    if index > 0 { Rectangle().fill(OutpostTokens.border).frame(height: 1) }
+                    RecentFindingRow(item: item) { openFinding(item.id) }
+                        .frame(minHeight: 57.5)
                 }
             }
+            .padding(.top, -5)
         }
         if showCoverageBreakdown, let coverage = store.snapshot.status?.coverage, !coverage.incomplete.isEmpty {
             Divider()
@@ -481,6 +521,17 @@ public struct PopoverView: View {
                 CoverageRow(coverage: entry)
             }
         }
+    }
+
+    private var findingsHeading: String {
+        if !store.isConnected || store.isStale || store.scanIssue != nil {
+            return String(localized: "Last known findings")
+        }
+        guard store.activeScan != nil, let count = store.snapshot.status?.counts.open else {
+            return String(localized: "Recent findings")
+        }
+        return count == 1 ? String(localized: "Last scan · 1 open finding")
+                          : String(localized: "Last scan · \(count) open findings")
     }
 
     private var summaryTiles: some View {
@@ -708,20 +759,40 @@ public struct PopoverView: View {
         }
     }
 
+    @ViewBuilder private var moreActions: some View {
+        Button("Agents") { store.category = .agents }
+            .accessibilityIdentifier("category.agents")
+        Button("Tools") { store.category = .tools }
+            .accessibilityIdentifier("category.tools")
+        Button(store.paused ? "Resume monitoring" : "Pause monitoring") {
+            Task { _ = await store.setSetting(key: "paused", boolValue: !store.paused) }
+        }
+        .accessibilityIdentifier("popover.pauseResume")
+        Button("Diagnostics") { onOpenSettings() }
+        Button("Quit Outpost") { onQuitUI() }
+            .accessibilityIdentifier("popover.quitUI")
+    }
+
     private var footer: some View {
         HStack(spacing: 10) {
             Button { onOpenSettings() } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(OutpostTokens.textSecondary)
+                HStack(spacing: 9) {
+                    Image(systemName: "gearshape").font(.system(size: 14, weight: .medium))
+                    if scanningOverview { Text("Settings").font(.system(size: 12)) }
+                }
+                .foregroundStyle(OutpostTokens.textSecondary)
             }
             .buttonStyle(.plain)
             .keyboardShortcut(",", modifiers: .command)
             .accessibilityLabel("Settings")
             .accessibilityIdentifier("popover.settings")
+            .contextMenu { if scanningOverview { moreActions } }
 
-            if let scan = store.snapshot.status?.scan, let ended = scan.endedAt?.date {
-                Text("Last scan · \(RelativeDateTimeFormatter.outpostRelative(ended))")
+            if scanningOverview {
+                Spacer(minLength: 0)
+            }
+            if let ended = store.lastSuccessfulScan?.endedAt?.date {
+                Text("Last scan · \(ended.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))")
                     .font(.system(size: 12))
                     .foregroundStyle(OutpostTokens.textSecondary)
                     .help(RelativeDateTimeFormatter.outpostAbsolute(ended))
@@ -735,64 +806,93 @@ public struct PopoverView: View {
                     .foregroundStyle(OutpostTokens.textSecondary)
             }
 
-            Spacer()
+            if !scanningOverview {
+                Spacer()
 
-            if snapshotMode {
-                Image(systemName: "ellipsis")
-                    .foregroundStyle(OutpostTokens.textSecondary)
-                    .accessibilityHidden(true)
-            } else {
-                Menu {
-                    Button("Agents") { store.category = .agents }
-                        .accessibilityIdentifier("category.agents")
-                    Button("Tools") { store.category = .tools }
-                        .accessibilityIdentifier("category.tools")
-                    Button(store.paused ? "Resume monitoring" : "Pause monitoring") {
-                        Task { _ = await store.setSetting(key: "paused", boolValue: !store.paused) }
-                    }
-                    .accessibilityIdentifier("popover.pauseResume")
-                    Button("Diagnostics") { onOpenSettings() }
-                    Button("Quit Outpost interface") { onQuitUI() }
-                        .accessibilityIdentifier("popover.quitUI")
-                } label: {
+                if snapshotMode {
                     Image(systemName: "ellipsis")
                         .foregroundStyle(OutpostTokens.textSecondary)
-                }
-                .menuStyle(.borderlessButton)
-                .accessibilityIdentifier("popover.more")
-            }
-
-            Button {
-                Task { await store.scanNow() }
-            } label: {
-                if store.pendingActions.contains("scan.start") || store.isScanning {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.small)
-                        Text("Scanning…")
-                    }
+                        .accessibilityHidden(true)
                 } else {
-                    Label("Recheck", systemImage: "arrow.clockwise")
+                    Menu {
+                        moreActions
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .foregroundStyle(OutpostTokens.textSecondary)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .accessibilityIdentifier("popover.more")
                 }
+
+                Button {
+                    Task { await store.scanNow() }
+                } label: {
+                    if store.activeScan != nil {
+                        Text("Scanning…")
+                    } else if store.pendingActions.contains("scan.start") || store.isScanning {
+                        Text("Starting…")
+                    } else {
+                        Label("Recheck", systemImage: "arrow.clockwise")
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .keyboardShortcut("r", modifiers: .command)
+                .disabled(!store.isConnected || store.isScanning || store.pendingActions.contains("scan.start"))
+                .accessibilityIdentifier("overview.scan")
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .keyboardShortcut("r", modifiers: .command)
-            .disabled(!store.isConnected || store.isScanning || store.pendingActions.contains("scan.start"))
-            .accessibilityIdentifier("overview.scan")
         }
         .padding(.horizontal, 18)
-        .padding(.top, 8)
-        .padding(.bottom, 14)
+        .padding(.top, scanningOverview ? 16 : 8)
+        .padding(.bottom, scanningOverview ? 17 : 12)
+        .overlay(alignment: .top) {
+            if scanningOverview { Rectangle().fill(OutpostTokens.border).frame(height: 1).padding(.horizontal, 18) }
+        }
     }
 }
 
 /// MenuBarExtra can leave the previous application active. Scope key routing
 /// to this panel and discard the local monitor when it leaves the screen.
 private struct PopoverWindowAccess: NSViewRepresentable {
+    var visibility: (Bool) -> Void
     var moveFocus: (Bool) -> Bool
     final class Anchor: NSView {
         var moveFocus: ((Bool) -> Bool)?
+        var visibility: ((Bool) -> Void)?
         private var monitor: Any?
+        private var sleeping = false
+        private var inactiveSession = false
+
+        @objc private func visibilityChanged(_ note: Notification) {
+            switch note.name {
+            case NSWorkspace.willSleepNotification: sleeping = true
+            case NSWorkspace.didWakeNotification: sleeping = false
+            case NSWorkspace.sessionDidResignActiveNotification: inactiveSession = true
+            case NSWorkspace.sessionDidBecomeActiveNotification: inactiveSession = false
+            default: break
+            }
+            reconcile()
+        }
+
+        private func reconcile() {
+            // Resolve after AppKit's order/attachment transaction, including
+            // orderOut of a retained MenuBarExtra panel.
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                let visible = window?.isVisible == true && window?.occlusionState.contains(.visible) == true
+                    && !isHiddenOrHasHiddenAncestor && !NSApp.isHidden && !sleeping && !inactiveSession
+                visibility?(visible)
+            }
+        }
+
+        override func viewDidHide() { super.viewDidHide(); reconcile() }
+        override func viewDidUnhide() { super.viewDidUnhide(); reconcile() }
+
+        func detach() {
+            NotificationCenter.default.removeObserver(self)
+            NSWorkspace.shared.notificationCenter.removeObserver(self)
+            if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
+        }
         private static func statusButton() -> NSStatusBarButton? {
             // Outpost has exactly one status item. Do not target another
             // window's controls when no unique status button is available.
@@ -806,8 +906,18 @@ private struct PopoverWindowAccess: NSViewRepresentable {
         }
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
+            detach()
+            reconcile()
             guard let window else { return }
+            let center = NotificationCenter.default
+            center.addObserver(self, selector: #selector(visibilityChanged), name: NSWindow.didChangeOcclusionStateNotification, object: window)
+            for name in [NSApplication.didHideNotification, NSApplication.didUnhideNotification] {
+                center.addObserver(self, selector: #selector(visibilityChanged), name: name, object: nil)
+            }
+            for name in [NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification,
+                         NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
+                NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(visibilityChanged), name: name, object: nil)
+            }
             monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak window, weak self] event in
                 guard let window, window.isVisible, event.window === window,
                       event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return event }
@@ -831,5 +941,12 @@ private struct PopoverWindowAccess: NSViewRepresentable {
         }
     }
     func makeNSView(context: Context) -> Anchor { Anchor() }
-    func updateNSView(_ view: Anchor, context: Context) { view.moveFocus = moveFocus }
+    func updateNSView(_ view: Anchor, context: Context) {
+        view.moveFocus = moveFocus
+        view.visibility = visibility
+    }
+    static func dismantleNSView(_ view: Anchor, coordinator: ()) {
+        view.detach()
+        view.visibility = nil
+    }
 }

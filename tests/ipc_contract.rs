@@ -16,7 +16,7 @@ use chrono::{DateTime, Utc};
 use outpost_core::{
     ActivityKind, Asset, AssetKind, CollectorCoverage, Confidence, CoverageStatus, Scan, ScanId,
     ScanState, ScanTrigger, Severity,
-    ids::{AssetId, FindingId},
+    ids::AssetId,
 };
 use outpost_daemon::{DaemonServer, ScanPipeline};
 use outpost_ipc::{

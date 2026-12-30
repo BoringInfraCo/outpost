@@ -1184,14 +1184,14 @@ fn authoritative_negative_resolves_and_positive_reopens_same_id() {
 fn non_authoritative_missing_or_wrong_version_rule_never_resolves() {
     let (_dir, db) = open_db();
     let now = t0();
-    let rule = "toolchain.advisory.affected";
+    let rule = "system.filevault.disabled";
 
     let mut c1 = clean_commit(now);
     c1.observed_findings = vec![obs(
-        "fp-adv",
+        "fp-filevault",
         rule,
         Severity::High,
-        &["advisory:osv:GHSA-1"],
+        &["system:filevault"],
     )];
     c1.evaluated_rules = vec![ev(rule, 1, false)];
     let id = db.commit_scan(&c1).unwrap().opened[0];
@@ -3344,3 +3344,5 @@ fn resolved_findings_pruned_after_90_days_unresolved_evidence_kept() {
     assert!(!kept_history.is_empty());
     assert_eq!(db.diagnostics().unwrap().findings_count, 1);
 }
+
+mod rc7_storage;

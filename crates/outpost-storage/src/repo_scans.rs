@@ -26,6 +26,54 @@ use crate::types::{
     RESOLVED_REASON_AUTHORITATIVE_NEGATIVE, ScanCommit, ScanCommitResult, ScanDetail,
 };
 
+/// A rule-wide negative cannot establish that the advisory for this package
+/// was evaluated. Require exact evidence in the most recent successful page.
+/// Legacy references lacking package identity are intentionally inconclusive.
+fn advisory_evidence_current(
+    tx: &Transaction<'_>,
+    finding: &Finding,
+    started_at: DateTime<Utc>,
+    now: DateTime<Utc>,
+) -> Result<bool, Error> {
+    let (eco_key, name_key) = match finding.rule_id.as_str() {
+        "toolchain.advisory.affected" => ("ecosystem", "name"),
+        "editor.extension.advisory" => ("editor", "extension"),
+        _ => return Ok(true),
+    };
+    let field = |key: &str| {
+        let prefix = format!("rule:{}:{key}=", finding.rule_id);
+        let mut values = finding
+            .evidence_refs
+            .iter()
+            .filter_map(|r| r.strip_prefix(&prefix));
+        let value = values.next()?;
+        (values.next().is_none() && !value.is_empty()).then_some(value)
+    };
+    let (Some((source, id)), Some(eco), Some(name)) = (
+        field("advisory").and_then(|v| v.split_once(':')),
+        field(eco_key),
+        field(name_key),
+    ) else {
+        return Ok(false);
+    };
+    // A refresh racing this scan cannot authorize a negative for an earlier snapshot.
+    let fetched: Option<String> = tx
+        .query_row(
+            "SELECT a.fetched_at FROM advisories a JOIN intel_sources s ON s.source = a.source
+         WHERE a.source = ?1 AND a.source_id = ?2 AND a.ecosystem = ?3 AND a.canonical_name = ?4
+         AND s.status = 'ok' AND a.fetched_at = s.fetched_at",
+            params![source, id, eco, name],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let Some(at) = fetched else { return Ok(false) };
+    let at = ts_parse(&at)?;
+    Ok(
+        at <= started_at
+            && now - at < chrono::Duration::hours(crate::repo_intel::STALE_AFTER_HOURS),
+    )
+}
+
 fn sort_ids(ids: &mut [FindingId]) {
     ids.sort_by_key(|id| id.to_string());
 }
@@ -584,7 +632,10 @@ impl Database {
                     && r.rule_version == finding.rule_version
                     && r.authoritative
             });
-            if authoritative_negative && !scan_failed {
+            let missing_evidence = authoritative_negative
+                && !scan_failed
+                && !advisory_evidence_current(&tx, &finding, scan.started_at, now)?;
+            if authoritative_negative && !scan_failed && !missing_evidence {
                 finding.lifecycle = FindingLifecycle::Resolved;
                 finding.resolved_at = Some(now);
                 finding.resolved_reason = Some(RESOLVED_REASON_AUTHORITATIVE_NEGATIVE.to_string());
@@ -615,7 +666,9 @@ impl Database {
                 // Never resolve on missing/non-authoritative evaluation or a
                 // failed scan; mark partial coverage only when degraded.
                 stale += 1;
-                if degraded && finding.coverage_status != CoverageStatus::Partial {
+                if (degraded || missing_evidence)
+                    && finding.coverage_status != CoverageStatus::Partial
+                {
                     finding.coverage_status = CoverageStatus::Partial;
                     update_finding_row(&tx, &finding)?;
                 }

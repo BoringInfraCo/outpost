@@ -16,7 +16,7 @@ use crate::repo_findings::{FINDING_COLUMNS, RawFinding, resolve_finding_row};
 use crate::types::{IntelSourceStatus, IntelStatus, RESOLVED_REASON_SOURCE_WITHDRAWN};
 
 /// Proposed stale threshold for cached advisory feeds.
-const STALE_AFTER_HOURS: i64 = 72;
+pub(crate) const STALE_AFTER_HOURS: i64 = 72;
 
 const ADVISORY_COLUMNS: &str = "source, source_id, aliases, ecosystem, canonical_name, \
  version_range, severity, published, modified, withdrawn, ref_url, attribution, fetched_at, \
@@ -133,10 +133,38 @@ impl Database {
         fetched_at: DateTime<Utc>,
         now: DateTime<Utc>,
     ) -> Result<IntelSourceStatus, Error> {
-        let stale_after = fetched_at
-            .checked_add_signed(Duration::hours(STALE_AFTER_HOURS))
-            .ok_or_else(|| Error::Validation("fetched_at out of range".into()))?;
+        self.store_advisories(source, advisories, fetched_at, now, None)
+    }
 
+    /// Merge a single non-authoritative GitHub page. Never evict older
+    /// identities to satisfy the bound. A rejected page rolls back in full.
+    pub fn merge_github_page(
+        &self,
+        advisories: &[Advisory],
+        fetched_at: DateTime<Utc>,
+        now: DateTime<Utc>,
+        limit: usize,
+    ) -> Result<IntelSourceStatus, Error> {
+        if advisories.is_empty() || advisories.len() > limit {
+            return Err(Error::Validation("unsafe GitHub page size".into()));
+        }
+        self.store_advisories(
+            AdvisorySource::GitHubAdvisory,
+            advisories,
+            fetched_at,
+            now,
+            Some(limit),
+        )
+    }
+
+    fn store_advisories(
+        &self,
+        source: AdvisorySource,
+        advisories: &[Advisory],
+        fetched_at: DateTime<Utc>,
+        now: DateTime<Utc>,
+        merge_limit: Option<usize>,
+    ) -> Result<IntelSourceStatus, Error> {
         let mut seen_ids = std::collections::HashSet::new();
         for adv in advisories {
             if adv.source != source {
@@ -162,10 +190,12 @@ impl Database {
 
         let conn = self.lock_conn()?;
         let tx = rusqlite::Transaction::new_unchecked(&conn, TransactionBehavior::Immediate)?;
-        tx.execute(
-            "DELETE FROM advisories WHERE source = ?1",
-            params![source.as_str()],
-        )?;
+        if merge_limit.is_none() {
+            tx.execute(
+                "DELETE FROM advisories WHERE source = ?1",
+                params![source.as_str()],
+            )?;
+        }
         {
             let mut stmt = tx.prepare(
                 "INSERT INTO advisories
@@ -213,6 +243,26 @@ impl Database {
                 ])?;
             }
         }
+        // Retained rows keep their original observation time. The source
+        // expires with its oldest record, while refresh scheduling uses
+        // the latest successful fetch time. Timestamps are UTC via ts_fmt.
+        let (count, oldest) = if let Some(limit) = merge_limit {
+            let (count, oldest): (i64, String) = tx.query_row(
+                "SELECT COUNT(*), MIN(fetched_at) FROM advisories WHERE source = ?1",
+                [source.as_str()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?;
+            let count = usize::try_from(count).map_err(|_| Error::Corrupt)?;
+            if count > limit {
+                return Err(Error::Validation("GitHub cache limit exceeded".into()));
+            }
+            (count, ts_parse(&oldest)?)
+        } else {
+            (advisories.len(), fetched_at)
+        };
+        let stale_after = oldest
+            .checked_add_signed(Duration::hours(STALE_AFTER_HOURS))
+            .ok_or_else(|| Error::Validation("fetched_at out of range".into()))?;
         tx.execute(
             "INSERT INTO intel_sources (source, status, fetched_at, record_count, stale_after, last_error)
              VALUES (?1, 'ok', ?2, ?3, ?4, NULL)
@@ -225,7 +275,7 @@ impl Database {
             params![
                 source.as_str(),
                 ts_fmt(&fetched_at),
-                advisories.len() as i64,
+                count as i64,
                 ts_fmt(&stale_after),
             ],
         )?;

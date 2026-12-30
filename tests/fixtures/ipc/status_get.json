@@ -150,7 +150,8 @@
     }
   },
   "daemon": "running",
-  "daemon_version": "0.1.2",
+  "daemon_build": 11,
+  "daemon_version": "0.1.3",
   "first_run": false,
   "generation": 1,
   "intel": {

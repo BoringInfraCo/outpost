@@ -590,6 +590,17 @@ public struct ExplorerView: View {
 
 // MARK: - Settings window
 
+/// Keep the internal CFBundleVersion out of customer-facing version labels.
+public enum OutpostVersion {
+    public static let title = displayTitle(from: Bundle.main.infoDictionary)
+
+    static func displayTitle(from info: [String: Any]?) -> String {
+        guard let version = info?["CFBundleShortVersionString"] as? String,
+              !version.isEmpty else { return "Outpost" }
+        return "Outpost \(version)"
+    }
+}
+
 /// Settings are daemon-owned for everything security-relevant. Every toggle
 /// is pending until the daemon confirms; failures revert to the daemon's
 /// authoritative value (store.setSetting). Presentation-only preference:
@@ -729,7 +740,7 @@ public struct SettingsView: View {
                         .font(.system(size: 11))
                         .foregroundStyle(OutpostTokens.textSecondary)
                 }
-                LabeledContent("App version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "development build")
+                LabeledContent("App version", value: OutpostVersion.title)
                 LabeledContent("Connection", value: store.isConnected ? "connected (generation \(store.snapshot.generation ?? 0))" : "unavailable")
             }
         }

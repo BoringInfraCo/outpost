@@ -101,7 +101,14 @@ public struct IPCOutpostAPI: OutpostAPI {
         if let state { params["state"] = .string(state) }
         if let category { params["category"] = .string(category) }
         if let cursor { params["cursor"] = .string(cursor) }
-        return try await call("findings.list", params)
+        let reply: (value: Page<FindingListItem>, generation: UInt64?) =
+            try await client.call(method: "findings.list", params: params)
+        guard let generation = reply.generation else {
+            throw OutpostIPCError.malformedResponse("Missing findings generation")
+        }
+        var page = reply.value
+        page.responseGeneration = generation
+        return page
     }
 
     public func finding(id: String) async throws -> FindingDetailResult {

@@ -24,6 +24,7 @@ public enum StoreConnection: Equatable, Sendable {
 /// Immutable last-good snapshot shown while disconnected (labelled stale).
 public struct Snapshot: Equatable, Sendable {
     public var status: StatusResult?
+    public var lastSuccessfulScan: ScanSummary?
     public var openFindings: [FindingListItem] = []
     public var agents: [AgentView] = []
     public var inventory: [Asset] = []
@@ -62,6 +63,8 @@ public final class OutpostStore: ObservableObject {
     @Published public private(set) var lastRefreshAt: Date?
     /// True while any section shows cached data instead of a fresh reply.
     @Published public private(set) var isStale = false
+    @Published public private(set) var scanIssue: String?
+    @Published private var reconcilingScan = false
 
     public let api: any OutpostAPI
     public var now: @Sendable () -> Date
@@ -71,6 +74,9 @@ public final class OutpostStore: ObservableObject {
     private var wakeObserver: AnyCancellable?
     private var popoverVisible = false
     private var pollTask: Task<Void, Never>?
+    // A failed/cancelled run has no committed row. status.get then returns the
+    // previous scan; resolve that single disappearance using scan.get by ID.
+    private var trackedScanID: String?
     private var seenFindingIdsForNotifications: Set<String> = []
     private var notificationBaselineEstablished = false
     /// IDs of critical/high findings first observed after baseline; the app
@@ -84,7 +90,8 @@ public final class OutpostStore: ObservableObject {
             .sink { [weak self] _ in
                 Task { @MainActor in
                     self?.isStale = true
-                    await self?.refreshStatus()
+                    if self?.popoverVisible == true { await self?.refreshVisible() }
+                    else { await self?.refreshStatus() }
                 }
             }
     }
@@ -98,7 +105,7 @@ public final class OutpostStore: ObservableObject {
             hasCachedSnapshot: snapshot.status != nil,
             snapshotAgeSeconds: snapshot.fetchedAt.map { now().timeIntervalSince($0) },
             paused: snapshot.settings?.paused ?? snapshot.status?.paused ?? false,
-            scanning: snapshot.status?.scan?.isRunning ?? false,
+            scanning: activeScan != nil,
             openFindings: open,
             coverageComplete: snapshot.status?.coverage.completeCount ?? 0,
             coverageTotal: snapshot.status?.coverage.totalCount ?? 0,
@@ -110,7 +117,7 @@ public final class OutpostStore: ObservableObject {
     }
 
     public var hasCurrentResults: Bool {
-        guard isConnected, !isStale, let status = snapshot.status, let scan = status.scan,
+        guard isConnected, !isStale, scanIssue == nil, let status = snapshot.status, let scan = status.scan,
               let date = snapshot.fetchedAt, now().timeIntervalSince(date) <= 120,
               scan.endedAt != nil, scan.generation == status.generation,
               status.counts.severity != nil, status.coverage.totalCount > 0 else { return false }
@@ -122,7 +129,19 @@ public final class OutpostStore: ObservableObject {
         return false
     }
 
-    public var isScanning: Bool { snapshot.status?.scan?.isRunning ?? false }
+    public var lastSuccessfulScan: ScanSummary? { snapshot.lastSuccessfulScan }
+
+    /// Only live status authorizes motion. An accepted or queued request does not.
+    public var activeScan: ScanSummary? {
+        guard isConnected, !isStale, !reconcilingScan,
+              let scan = snapshot.status?.scan, scan.state == "running",
+              scan.endedAt == nil, scan.generation == snapshot.generation else { return nil }
+        return scan
+    }
+
+    public var isScanning: Bool {
+        isConnected && (trackedScanID != nil || snapshot.status?.scan?.isRunning == true)
+    }
     public var paused: Bool { snapshot.settings?.paused ?? snapshot.status?.paused ?? false }
 
     /// Overview top findings: severity rank first, then recency (daemon list
@@ -152,34 +171,89 @@ public final class OutpostStore: ObservableObject {
     }
 
     private func isCurrent(_ kind: String, seq issued: UInt64, epoch issuedEpoch: UInt64) -> Bool {
-        issuedEpoch == epoch && seq[kind] == issued
+        !Task.isCancelled && issuedEpoch == epoch && seq[kind] == issued
     }
 
     /// Status refresh (cheap; safe on the closed-popover cadence).
     public func refreshStatus() async {
+        await refreshSnapshot(includeFindings: false)
+    }
+
+    private func refreshSnapshot(includeFindings: Bool) async {
         let mySeq = nextSeq("status")
         let myEpoch = epoch
         do {
             let status = try await api.status()
             guard isCurrent("status", seq: mySeq, epoch: myEpoch) else { return }
-            let wasConnected = isConnected
-            if !wasConnected || status.generation != snapshot.generation {
-                snapshot.openFindings = []
-                snapshot.activity = []
-                epoch &+= 1 // reconnect: invalidate replies from the old epoch
+            if isConnected, let previous = snapshot.generation, status.generation < previous { return }
+            let scan = status.scan
+            if let scan {
+                guard !scan.id.isEmpty, scan.scanId == nil || scan.scanId == scan.id,
+                      scan.generation == status.generation,
+                      !scan.isRunning || scan.endedAt == nil else {
+                    throw OutpostIPCError.malformedResponse("Inconsistent scan identity")
+                }
+                if isConnected, scan.isRunning, let old = snapshot.status?.scan, old.id == scan.id {
+                    guard old.isRunning else { return }
+                    if old.progressPercent != nil, scan.progressPercent != nil,
+                       scan.completedCollectors < old.completedCollectors { return }
+                }
             }
+
+            let changed = status.generation != snapshot.generation
+            let committed = scan?.endedAt != nil && (scan?.state == "completed" || scan?.state == "partial")
+            let running = scan?.isRunning == true
+            var issue = scanIssue
+            if !running, trackedScanID != nil { reconcilingScan = true }
+            if running || (committed && changed) {
+                issue = nil
+            } else if let state = scan?.state, ["failed", "cancelled"].contains(state) {
+                issue = Self.scanFailure(state)
+            } else if let id = trackedScanID, id != scan?.id {
+                let outcome = try? await api.scan(id: id)
+                guard isCurrent("status", seq: mySeq, epoch: myEpoch) else { return }
+                issue = Self.scanFailure(outcome?.id == id ? outcome?.state : nil)
+            }
+
+            // Fetch the matching first page before publishing a new committed
+            // generation. While running, retain the prior rows and timestamp.
+            var rows: [FindingListItem]?
+            let failed = scan?.state == "failed" || scan?.state == "cancelled"
+            let canReuseRows = !changed && !snapshot.openFindings.isEmpty && (running || trackedScanID != nil)
+            if includeFindings && !failed && !canReuseRows {
+                let listSeq = nextSeq("findings")
+                let page = try await api.findingsList(severity: nil, state: "open", category: nil, cursor: nil, limit: 100)
+                guard isCurrent("status", seq: mySeq, epoch: myEpoch),
+                      isCurrent("findings", seq: listSeq, epoch: myEpoch) else { return }
+                guard page.responseGeneration == nil || page.responseGeneration == status.generation else {
+                    // A commit raced status.get. Do not mix rows or animate the previous run.
+                    isStale = true
+                    return
+                }
+                rows = page.items
+            }
+            var next = snapshot
+            if changed {
+                next.openFindings = []
+                next.activity = []
+                next.lastSuccessfulScan = nil
+            }
+            if !isConnected || changed { epoch &+= 1 }
+            if committed { next.lastSuccessfulScan = scan }
+            if let rows { next.openFindings = rows }
+            next.status = status
+            next.generation = status.generation
+            next.fetchedAt = now()
+            next.settings?.paused = status.paused
+            trackedScanID = running ? scan?.id : nil
+            scanIssue = issue
+            snapshot = next
             connection = .connected(generation: status.generation)
-            snapshot.status = status
-            snapshot.generation = status.generation
-            snapshot.fetchedAt = now()
-            lastRefreshAt = now()
+            lastRefreshAt = next.fetchedAt
             isStale = false
+            reconcilingScan = false
             lastError = nil
-            if let s = snapshot.settings, s.paused != status.paused {
-                var updated = s
-                updated.paused = status.paused
-                snapshot.settings = updated
-            }
+            if let rows { noteFindingsForNotifications(rows) }
         } catch let e as OutpostIPCError {
             guard isCurrent("status", seq: mySeq, epoch: myEpoch) else { return }
             epoch &+= 1
@@ -195,21 +269,28 @@ public final class OutpostStore: ObservableObject {
         }
     }
 
+    private static func scanFailure(_ state: String?) -> String {
+        switch state {
+        case "cancelled": return "Scan cancelled. Recheck to try again."
+        case "failed": return "Scan failed. Recheck to try again."
+        default: return "Scan result unavailable. Recheck to try again."
+        }
+    }
+
     /// Full refresh for the visible popover/window: status plus the data
     /// behind the current category. Opening the popover never starts a scan.
     public func refreshVisible() async {
-        await refreshStatus()
-        guard isConnected else { return }
+        await refreshSnapshot(includeFindings: [.overview, .findings, .tools].contains(category))
+        guard !Task.isCancelled, isConnected else { return }
         switch category {
-        case .overview, .findings, .tools:
-            await refreshFindings()
-            if category == .tools { await refreshInventory(reset: true) }
+        case .overview, .findings: break
+        case .tools: await refreshInventory(reset: true)
         case .agents:
             await refreshAgents()
         case .activity:
             await refreshActivity()
         }
-        await refreshSettings()
+        if !Task.isCancelled { await refreshSettings() }
     }
 
     public func refreshFindings() async {
@@ -218,6 +299,10 @@ public final class OutpostStore: ObservableObject {
         do {
             let page = try await api.findingsList(severity: nil, state: "open", category: nil, cursor: nil, limit: 100)
             guard isCurrent("findings", seq: mySeq, epoch: myEpoch) else { return }
+            if let generation = page.responseGeneration, generation != snapshot.generation {
+                isStale = true
+                return
+            }
             snapshot.openFindings = page.items
             noteFindingsForNotifications(page.items)
         } catch {
@@ -314,6 +399,7 @@ public final class OutpostStore: ObservableObject {
     /// 15–30s), with failure causing the next tick to retry once per cycle;
     /// no backoff multiplication keeps this lean and predictable.
     public func startPolling(visible: Bool) {
+        if visible && !popoverVisible { reconcilingScan = true }
         popoverVisible = visible
         stopPolling()
         pollTask = Task { [weak self] in
@@ -378,11 +464,13 @@ public final class OutpostStore: ObservableObject {
     /// coalesced); the client additionally suppresses duplicate taps while a
     /// start request is in flight.
     public func scanNow() async {
-        guard !pendingActions.contains("scan.start") else { return }
+        guard !isScanning, !pendingActions.contains("scan.start"),
+              !pendingActions.contains(where: { $0.hasPrefix("finding.recheck:") }) else { return }
         pendingActions.insert("scan.start")
         defer { pendingActions.remove("scan.start") }
         do {
-            _ = try await api.startScan(trigger: "manual")
+            let reply = try await api.startScan(trigger: "manual")
+            recordStart(id: reply.scanId, state: reply.state)
             startPolling(visible: popoverVisible)
         } catch let e as OutpostIPCError {
             lastError = e.displayText
@@ -391,15 +479,29 @@ public final class OutpostStore: ObservableObject {
         }
     }
 
+    private func recordStart(id: String, state: String) {
+        // A coalesced reply may arrive after a more recent poll has already
+        // observed completion or the daemon has begun another scheduled scan.
+        if let current = snapshot.status?.scan,
+           current.isRunning || (current.id == id && current.endedAt != nil) { return }
+        guard state == "running" || state == "queued" else {
+            if state == "failed" || state == "cancelled" { scanIssue = Self.scanFailure(state) }
+            return
+        }
+        _ = nextSeq("status")
+        trackedScanID = id
+    }
+
     public func recheck(findingId: String) async {
         let key = "finding.recheck:\(findingId)"
-        guard !pendingActions.contains(key) else { return }
+        guard !isScanning, !pendingActions.contains("scan.start"),
+              !pendingActions.contains(where: { $0.hasPrefix("finding.recheck:") }) else { return }
         pendingActions.insert(key)
         defer { pendingActions.remove(key) }
         do {
-            _ = try await api.recheck(findingId: findingId)
-            await refreshStatus()
-            await refreshFindings()
+            let reply = try await api.recheck(findingId: findingId)
+            recordStart(id: reply.scanId, state: reply.state)
+            await refreshSnapshot(includeFindings: true)
             if detail?.finding.id == findingId {
                 await loadDetail(findingId: findingId)
             }

@@ -138,8 +138,32 @@ public struct ScanSummary: Codable, Equatable, Sendable {
 
     public var isRunning: Bool { state == "running" || state == "queued" }
     public var progressPercent: Int? {
-        guard collectorCount > 0 else { return nil }
-        return min(100, completedCollectors * 100 / collectorCount)
+        guard state == "running", collectorCount > 0,
+              (0...collectorCount).contains(completedCollectors) else { return nil }
+        return Int(Double(completedCollectors) * 100 / Double(collectorCount))
+    }
+}
+
+extension ScanSummary {
+    public init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        id = try fields.decode(String.self, forKey: .id)
+        scanId = try fields.decodeIfPresent(String.self, forKey: .scanId)
+        state = try fields.decode(String.self, forKey: .state)
+        generation = try fields.decode(UInt64.self, forKey: .generation)
+        trigger = try fields.decode(String.self, forKey: .trigger)
+        startedAt = try fields.decode(FlexibleDate.self, forKey: .startedAt)
+        endedAt = try fields.decodeIfPresent(FlexibleDate.self, forKey: .endedAt)
+        // Never manufacture "0 of N" when the running scan has no counters.
+        if state == "running" {
+            let total = try fields.decodeIfPresent(Int.self, forKey: .collectorCount)
+            let finished = try fields.decodeIfPresent(Int.self, forKey: .completedCollectors)
+            collectorCount = finished == nil ? 0 : total ?? 0
+            completedCollectors = total == nil ? 0 : finished ?? 0
+        } else {
+            collectorCount = try fields.decode(Int.self, forKey: .collectorCount)
+            completedCollectors = try fields.decode(Int.self, forKey: .completedCollectors)
+        }
     }
 }
 

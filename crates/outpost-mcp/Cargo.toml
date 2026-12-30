@@ -1,6 +1,6 @@
 [package]
 name = "outpost-mcp"
-version = "0.1.0"
+version = "0.1.3"
 edition = "2024"
 description = "Outpost read-only MCP stdio adapter."
 license = "MIT"

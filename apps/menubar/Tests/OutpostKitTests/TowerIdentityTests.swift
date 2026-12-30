@@ -2,6 +2,17 @@ import XCTest
 @testable import OutpostKit
 
 final class TowerIdentityTests: XCTestCase {
+    func testVersionTitleUsesOnlyTheShortVersion() {
+        XCTAssertEqual(OutpostVersion.displayTitle(from: [
+            "CFBundleShortVersionString": "0.1.3", "CFBundleVersion": "10"
+        ]), "Outpost 0.1.3")
+        XCTAssertEqual(OutpostVersion.displayTitle(from: [
+            "CFBundleShortVersionString": "0.2.0", "CFBundleVersion": "11"
+        ]), "Outpost 0.2.0")
+        XCTAssertEqual(OutpostVersion.displayTitle(from: ["CFBundleVersion": "10"]), "Outpost")
+        XCTAssertEqual(OutpostVersion.displayTitle(from: nil), "Outpost")
+    }
+
     func testBundledArtworkLoads() {
         XCTAssertTrue(OutpostAssets.missingResourceNames().isEmpty, "missing: \(OutpostAssets.missingResourceNames())")
         let status = OutpostAssets.nsImage(named: OutpostAssets.statusTemplate, template: true)

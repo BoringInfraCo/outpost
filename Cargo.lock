@@ -479,7 +479,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "outpost"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "outpost-collectors",
@@ -497,7 +497,7 @@ dependencies = [
 
 [[package]]
 name = "outpost-cli"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "clap",
  "outpost-core",
@@ -540,7 +540,7 @@ dependencies = [
 
 [[package]]
 name = "outpost-daemon"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "libc",
@@ -589,7 +589,7 @@ dependencies = [
 
 [[package]]
 name = "outpost-mcp"
-version = "0.1.0"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "outpost-core",

@@ -75,7 +75,11 @@ public enum OutpostAssets {
     private static func candidateBundles() -> [Bundle] {
         var bundles = [Bundle.main]
         #if SWIFT_PACKAGE
-        bundles.append(Bundle.module)
+        // SwiftPM's generated accessor traps when neither its build folder nor
+        // the adjacent CLI resource bundle exists. Installed apps use Resources.
+        if Bundle.main.bundleURL.pathExtension != "app" {
+            bundles.append(Bundle.module)
+        }
         #endif
         if let url = Bundle.main.url(forResource: "Outpost_OutpostKit", withExtension: "bundle"),
            let nested = Bundle(url: url) {

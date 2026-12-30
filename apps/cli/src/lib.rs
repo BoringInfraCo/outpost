@@ -18,11 +18,19 @@ const SCHEMA_VERSION: u64 = 1;
 #[derive(Parser, Debug)]
 #[command(
     name = "outpost",
+    arg_required_else_help = true,
+    args_conflicts_with_subcommands = true,
     about = "Outpost workstation exposure monitor (local, read-mostly, no remediation execution)"
 )]
 struct Cli {
+    /// Print the installed CLI version without contacting the daemon.
+    #[arg(short = 'V', long)]
+    version: bool,
+    /// Include the build number with --version.
+    #[arg(long, requires = "version")]
+    verbose: bool,
     #[command(subcommand)]
-    command: Commands,
+    command: Option<Commands>,
 }
 
 #[derive(Subcommand, Debug)]
@@ -173,7 +181,17 @@ pub fn run() -> i32 {
 }
 
 fn run_cli(cli: Cli, client: &dyn CliClient, out: &mut impl Write, err: &mut impl Write) -> i32 {
-    match cli.command {
+    let Some(command) = cli.command else {
+        let version = concat!("Outpost ", env!("CARGO_PKG_VERSION"));
+        let result = if cli.verbose {
+            let build = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../BUILD_NUMBER"));
+            writeln!(out, "{version} (build {})", build.trim())
+        } else {
+            writeln!(out, "{version}")
+        };
+        return i32::from(result.is_err());
+    };
+    match command {
         Commands::Status { json } => cmd_simple(
             client,
             "status.get",
@@ -1308,6 +1326,27 @@ mod tests {
             String::from_utf8(out).unwrap(),
             String::from_utf8(err).unwrap(),
         )
+    }
+
+    #[test]
+    fn version_is_local_and_only_verbose_discloses_the_build() {
+        let client = MockClient::new(vec![]);
+        let version = concat!("Outpost ", env!("CARGO_PKG_VERSION"));
+        let build = include_str!("../../../BUILD_NUMBER").trim();
+        for flag in ["--version", "-V"] {
+            assert_eq!(
+                run_args(&client, &[flag]),
+                (0, format!("{version}\n"), String::new())
+            );
+            assert_eq!(
+                run_args(&client, &[flag, "--verbose"]),
+                (0, format!("{version} (build {build})\n"), String::new())
+            );
+        }
+        assert!(client.calls.borrow().is_empty());
+        assert!(Cli::try_parse_from(["outpost"]).is_err());
+        assert!(Cli::try_parse_from(["outpost", "--verbose"]).is_err());
+        assert!(Cli::try_parse_from(["outpost", "--version", "scan"]).is_err());
     }
 
     #[test]

@@ -11,7 +11,7 @@
 //! when the user pauses background work) aborts the active scan before
 //! commit; nothing is persisted for a cancelled scan.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -1244,10 +1244,9 @@ impl ScanPipeline {
         Ok(self.inner.storage.intel_status(Utc::now())?)
     }
 
-    /// Refresh one advisory source through the fetcher and atomically
-    /// replace its cache rows. Fetch failures preserve cached data, record
-    /// a typed failure code, and never mark assets unaffected. Withdrawn
-    /// advisories resolve only their exact advisory findings.
+    /// GitHub returns a page, not an exhaustive source snapshot. An omitted
+    /// advisory is never evidence of withdrawal. Explicitly withdrawn rows
+    /// are excluded by the rule engine during the next complete evaluation.
     pub fn refresh_intel(
         &self,
         source: AdvisorySource,
@@ -1270,41 +1269,41 @@ impl ScanPipeline {
         consent: IntelConsent,
     ) -> Result<RefreshOutcome, Error> {
         let now = Utc::now();
-        let old_ids: HashSet<String> = self
-            .inner
-            .storage
-            .list_advisories()
-            .unwrap_or_default()
-            .iter()
-            .filter(|a| a.source == source)
-            .map(|a| a.source_id.clone())
-            .collect();
-
         match self.inner.fetcher.fetch(source, &consent, now) {
             Ok(feed) => {
-                let status = self.inner.storage.replace_source_advisories(
-                    source,
-                    &feed.advisories,
-                    feed.fetched_at,
-                    now,
-                )?;
-                let new_ids: HashSet<String> = feed
-                    .advisories
-                    .iter()
-                    .map(|a| a.source_id.clone())
-                    .collect();
-                for withdrawn in old_ids.difference(&new_ids) {
-                    if let Err(err) = self
-                        .inner
-                        .storage
-                        .resolve_withdrawn_advisory(source, withdrawn, now)
-                    {
-                        tracing::warn!(%err, %withdrawn, "withdrawn advisory resolution failed");
+                let storage = &self.inner.storage;
+                let write = if feed.source != source {
+                    Err(outpost_storage::Error::Validation("source mismatch".into()))
+                } else if source == AdvisorySource::GitHubAdvisory {
+                    storage.merge_github_page(
+                        &feed.advisories,
+                        feed.fetched_at,
+                        now,
+                        outpost_intel::MAX_RECORDS,
+                    )
+                } else {
+                    storage.replace_source_advisories(
+                        source,
+                        &feed.advisories,
+                        feed.fetched_at,
+                        now,
+                    )
+                };
+                let status = match write {
+                    Ok(status) => status,
+                    Err(outpost_storage::Error::Validation(_)) => {
+                        let code = "unsafe_refresh";
+                        storage.record_intel_failure(source, code, now)?;
+                        return Ok(RefreshOutcome::Failed {
+                            source,
+                            code: code.into(),
+                        });
                     }
-                }
+                    Err(err) => return Err(err.into()),
+                };
                 Ok(RefreshOutcome::Updated {
                     source,
-                    record_count: feed.advisories.len(),
+                    record_count: status.record_count as usize,
                     fetched_at: feed.fetched_at,
                     stale_after: status.stale_after,
                 })

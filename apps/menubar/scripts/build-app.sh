@@ -8,15 +8,16 @@
 # Env:
 #   OUTPOST_APP_DIR   output bundle path (default: <repo>/dist/dev/Outpost.app)
 #   SIGN_IDENTITY     Developer ID identity for signing (default: ad-hoc "-")
-#   SHORT_VERSION     CFBundleShortVersionString (default 0.1.0)
+#   SHORT_VERSION     CFBundleShortVersionString (default root Cargo package version)
+#   BUNDLE_VERSION    CFBundleVersion (default BUILD_NUMBER)
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)
 cd "$REPO_ROOT"
 
-SHORT_VERSION=${SHORT_VERSION:-0.1.0}
-BUNDLE_VERSION=${BUNDLE_VERSION:-1}
+SHORT_VERSION=${SHORT_VERSION:-$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')}
+BUNDLE_VERSION=${BUNDLE_VERSION:-$(cat BUILD_NUMBER)}
 APP_DIR=${OUTPOST_APP_DIR:-"$REPO_ROOT/dist/dev/Outpost.app"}
 SIGN_IDENTITY=${SIGN_IDENTITY:--}
 
